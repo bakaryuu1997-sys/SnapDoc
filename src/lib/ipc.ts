@@ -746,7 +746,20 @@ export const ipc = {
     }),
   startRecompressLibrary: () => invoke<RecompressResult>("start_recompress_library"),
   cancelRecompressLibrary: () => invoke<void>("cancel_recompress_library"),
+  // ── Gom ảnh (collector) — xem src-tauri/src/collector ──
+  collectorState: () => invoke<CollectorState>("collector_state"),
+  collectorSetEnabled: (enabled: boolean) => invoke<CollectorState>("collector_set_enabled", { enabled }),
+  collectorCopyAll: () => invoke<number>("collector_copy_all"),
+  collectorSaveAll: () => invoke<string>("collector_save_all"),
+  collectorClear: () => invoke<CollectorState>("collector_clear"),
+  collectorRemoveLast: () => invoke<CollectorState>("collector_remove_last"),
 };
+
+export interface CollectorState {
+  enabled: boolean;
+  count: number;
+  supported: boolean;
+}
 
 export interface RecompressProgress {
   current: number;

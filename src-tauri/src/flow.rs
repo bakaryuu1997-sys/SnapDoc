@@ -595,7 +595,7 @@ pub(crate) fn stamp_filename(prefix: &str) -> String {
 /// Lấy `saveDir` từ settings; fallback về Pictures/SnapDoc nếu chưa cấu hình.
 /// Dùng chung cho output mode "save"/"save_copy" (ghi chính) VÀ auto-export
 /// bản sao ở các mode còn lại (xem `finish()`).
-fn resolve_save_dir(app: &AppHandle) -> String {
+pub(crate) fn resolve_save_dir(app: &AppHandle) -> String {
     let config_dir = app.path().app_config_dir().unwrap_or_default();
     let s = storage::settings::load(&config_dir);
     let dir = s.get("saveDir").and_then(|v| v.as_str()).unwrap_or("").to_string();
@@ -636,6 +636,9 @@ pub fn finish(
     };
 
     crate::telemetry::capture_done(app, "image", &mode);
+
+    // Đang bật "Gom ảnh" → ảnh vừa chụp cũng vào khay (chạy nền, không chặn).
+    crate::collector::add_capture_png(app, &cap.bytes);
 
     match output {
         "clipboard" => {

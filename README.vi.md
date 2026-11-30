@@ -101,6 +101,7 @@ Cắt/chia đoạn, đổi **tốc độ** theo vùng, **Focus** (tự zoom theo
 ### 🗂️ Thư viện & Quản lý tập tin
 Mọi ảnh/video đều được lưu, lọc theo loại/ngày, **Thùng rác** (khôi phục hoặc xoá vĩnh viễn), ghim ảnh nổi, **chia sẻ qua Google Drive** của chính bạn.
 - **Sao chép nhiều ảnh (<kbd>Ctrl</kbd>+<kbd>C</kbd>)**: Chọn nhiều mục trong Thư viện, bấm Ctrl+C để dán đồng thời nhiều file/ảnh vào Windows Explorer, Word, Outlook, Slack, Teams, Discord, Zalo...
+- **Gom ảnh (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>G</kbd>)**: Bật trong menu Capture Bar › GOM ẢNH. Mỗi lần chuột phải ảnh › "Sao chép hình ảnh" ở bất kỳ đâu (Chrome, Edge, Zalo, Word…) hoặc chụp bằng SnapDoc, ảnh tự xếp vào khay theo đúng thứ tự; xong bấm **Copy tất cả** (dán một lần) hoặc **Lưu tất cả** (ra thư mục mới `GomAnh_…`, file `001.png`, `002.png`…).
 - **Nối ảnh & Copy**: Ghép nhiều ảnh dài kèm nút "Ghép & Copy" dán thẳng vào ứng dụng khác.
 - **Định dạng lưu linh hoạt & Nén tối ưu**: Tùy chọn lưu định dạng PNG (lossless), JPG (tùy chỉnh chất lượng 50–100%), hoặc WebP.
 - **Công cụ nén lại ảnh cũ**: Nén lại toàn bộ ảnh PNG trong thư mục lưu và thư viện mà không làm mất chất lượng (pixel nguyên vẹn 100%, bảo toàn thời gian sửa file `mtime`).

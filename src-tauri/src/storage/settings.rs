@@ -161,7 +161,8 @@ fn defaults() -> Value {
             "scroll": "CmdOrCtrl+Shift+6",
             "record": "CmdOrCtrl+Shift+7",
             "textGrab": "CmdOrCtrl+Shift+T",
-            "textGrabRedo": "CmdOrCtrl+Shift+Y"
+            "textGrabRedo": "CmdOrCtrl+Shift+Y",
+            "collectorToggle": "CmdOrCtrl+Alt+G"
         }
     })
 }

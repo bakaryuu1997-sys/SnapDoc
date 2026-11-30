@@ -97,6 +97,7 @@ export default function Settings() {
     { key: "textGrabRedo", label: t("shortcuts.textGrabRedo"), hint: t("shortcuts.textGrabRedoHint") },
     { key: "textGrabJa",  label: t("shortcuts.textGrabJa"),  hint: t("shortcuts.textGrabJaHint") },
     { key: "textGrabVi",  label: t("shortcuts.textGrabVi"),  hint: t("shortcuts.textGrabViHint") },
+    { key: "collectorToggle", label: t("shortcuts.collectorToggle"), hint: t("shortcuts.collectorToggleHint") },
   ];
 
   useEffect(() => {
@@ -115,6 +116,7 @@ export default function Settings() {
         textGrabRedo: "CmdOrCtrl+Shift+Y",
         textGrabJa:  "",
         textGrabVi:  "",
+        collectorToggle: "CmdOrCtrl+Alt+G",
       };
       loaded.shortcuts = { ...defaults, ...(loaded.shortcuts ?? {}) };
       if (!loaded.saveDir) loaded.saveDir = await ipc.defaultSaveDir();

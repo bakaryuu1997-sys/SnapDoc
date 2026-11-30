@@ -30,6 +30,7 @@ pub fn copy_png_bytes(bytes: &[u8]) -> Result<(), String> {
             bytes: img.into_raw().into(),
         })
         .map_err(|e| format!("Không copy được ảnh: {e}"))?;
+    crate::collector::note_self_write();
     Ok(())
 }
 
@@ -428,6 +429,7 @@ pub fn copy_images_multi(paths: &[std::path::PathBuf]) -> Result<(), String> {
         CloseClipboard();
     }
 
+    crate::collector::note_self_write();
     Ok(())
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { listen, emit } from "@tauri-apps/api/event";
-import { ipc, type AudioSource, type OutputMode } from "../../lib/ipc";
+import { ipc, type AudioSource, type OutputMode, type CollectorState } from "../../lib/ipc";
 import { showError } from "../../lib/notify";
 import {
   type OcrLanguageMode,
@@ -18,6 +18,7 @@ export default function CaptureBarPopover() {
   const [showClicks, setShowClicks] = useState(true);
   const [delaySeconds, setDelaySeconds] = useState<0 | 5 | 10>(0);
   const [ocrLanguage, setOcrLanguage] = useState<OcrLanguageMode>(getSavedOcrLang());
+  const [collector, setCollector] = useState<CollectorState>({ enabled: false, count: 0, supported: true });
   const userPickedRef = useRef(false);
 
   const OUTPUTS: { id: OutputMode; label: string }[] = [
@@ -89,9 +90,17 @@ export default function CaptureBarPopover() {
       }
     });
 
+    // Gom ảnh: trạng thái do Rust giữ, cập nhật qua event "collector-changed"
+    const refreshCollector = () => ipc.collectorState().then(setCollector).catch(() => {});
+    refreshCollector();
+    const unlistenCollector = listen<CollectorState>("collector-changed", (e) => {
+      if (e.payload) setCollector(e.payload);
+    });
+
     // Re-sync settings mỗi khi popover được focus / mở lại
     const unlistenFocus = listen("tauri://focus", () => {
       refreshSettings();
+      refreshCollector();
     });
 
     const onKey = (e: KeyboardEvent) => {
@@ -105,8 +114,12 @@ export default function CaptureBarPopover() {
       window.removeEventListener("keydown", onKey);
       unlistenSettings.then((fn) => fn());
       unlistenFocus.then((fn) => fn());
+      unlistenCollector.then((fn) => fn());
     };
   }, []);
+
+  const runCollector = (p: Promise<unknown>) =>
+    p.catch((e) => showError(e)).finally(() => ipc.collectorState().then(setCollector).catch(() => {}));
 
   const selectOutput = (o: OutputMode) => {
     userPickedRef.current = true;
@@ -253,6 +266,51 @@ export default function CaptureBarPopover() {
         {/* Divider */}
         <div style={popDivider} />
 
+        {/* Section 5: Gom ảnh — "Sao chép hình ảnh" ở đâu cũng được xếp vào khay */}
+        {collector.supported && (
+          <>
+            <div style={popSectionLabel}>{t("captureBar.collectorSection", "GOM ẢNH")}</div>
+            <button
+              style={popItem(collector.enabled)}
+              onClick={() => runCollector(ipc.collectorSetEnabled(!collector.enabled))}
+              className="popover-btn"
+              title={t("captureBar.collectorHint", "Chuột phải ảnh › Sao chép hình ảnh")}
+            >
+              <span style={{ flex: 1, textAlign: "left" }}>
+                📥 {collector.enabled ? t("captureBar.collectorOn", "Đang gom ảnh") : t("captureBar.collectorOff", "Bật gom ảnh")}
+                {collector.count > 0 && <span style={collectorBadge}>{collector.count}</span>}
+              </span>
+              {collector.enabled && <span style={checkMark}>✓</span>}
+            </button>
+            {collector.count > 0 && (
+              <>
+                <div style={collectorRow}>
+                  <button style={collectorBtn(true)} className="popover-btn" onClick={() => runCollector(ipc.collectorCopyAll())}>
+                    📋 {t("captureBar.collectorCopyAll", { count: collector.count, defaultValue: "Copy tất cả ({{count}})" })}
+                  </button>
+                </div>
+                <div style={collectorRow}>
+                  <button style={collectorBtn(false)} className="popover-btn" onClick={() => runCollector(ipc.collectorSaveAll())}>
+                    {t("captureBar.collectorSaveAll", "Lưu tất cả")}
+                  </button>
+                  <button
+                    style={collectorBtn(false)}
+                    className="popover-btn"
+                    title={t("captureBar.collectorRemoveLastHint", "Bỏ ảnh vừa gom gần nhất khỏi khay")}
+                    onClick={() => runCollector(ipc.collectorRemoveLast())}
+                  >
+                    {t("captureBar.collectorRemoveLast", "Bỏ cuối")}
+                  </button>
+                  <button style={collectorBtn(false)} className="popover-btn" onClick={() => runCollector(ipc.collectorClear())}>
+                    {t("captureBar.collectorClear", "Xoá khay")}
+                  </button>
+                </div>
+              </>
+            )}
+            <div style={popDivider} />
+          </>
+        )}
+
         {/* Mở Editor */}
         <button
           style={{
@@ -384,6 +442,10 @@ const popoverBox: React.CSSProperties = {
   backdropFilter: "blur(20px)",
   WebkitBackdropFilter: "blur(20px)",
   whiteSpace: "nowrap",
+  // Màn hình thấp: cửa sổ menu bị giới hạn chiều cao → cuộn thay vì bị cắt mất phần trên.
+  maxHeight: "100%",
+  overflowY: "auto",
+  boxSizing: "border-box",
 };
 
 const popSectionLabel: React.CSSProperties = {
@@ -417,6 +479,37 @@ const checkMark: React.CSSProperties = {
   fontWeight: "bold",
   color: "var(--accent, #3b82f6)",
 };
+
+const collectorBadge: React.CSSProperties = {
+  marginLeft: 6,
+  padding: "0 6px",
+  borderRadius: 8,
+  fontSize: 10,
+  fontWeight: 600,
+  background: "var(--accent, #3b82f6)",
+  color: "#fff",
+};
+
+const collectorRow: React.CSSProperties = {
+  display: "flex",
+  gap: 4,
+  padding: "1px 4px",
+};
+
+const collectorBtn = (primary: boolean): React.CSSProperties => ({
+  flex: 1,
+  minWidth: 0,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  padding: "4px 3px",
+  borderRadius: 6,
+  fontSize: 11,
+  border: primary ? "1px solid var(--accent, #3b82f6)" : "1px solid rgba(255, 255, 255, 0.12)",
+  background: primary ? "rgba(59, 130, 246, 0.18)" : "transparent",
+  color: "var(--text)",
+  cursor: "pointer",
+  whiteSpace: "nowrap",
+});
 
 const popDivider: React.CSSProperties = {
   height: 1,

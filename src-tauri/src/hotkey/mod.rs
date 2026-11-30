@@ -14,6 +14,9 @@ pub const DEFAULT_QUICK: &str = "CmdOrCtrl+Shift+Q";
 pub const DEFAULT_RECORD: &str = "CmdOrCtrl+Shift+7";
 pub const DEFAULT_TEXT_GRAB: &str = "CmdOrCtrl+Shift+T";
 pub const DEFAULT_TEXT_GRAB_REDO: &str = "CmdOrCtrl+Shift+Y";
+/// Bật/tắt "Gom ảnh". Tránh Ctrl+Shift+G (VS Code: Source Control) và
+/// Ctrl+Alt+V (Word/Excel: Dán đặc biệt) vì phím tắt toàn cục sẽ chiếm mất.
+pub const DEFAULT_COLLECTOR_TOGGLE: &str = "CmdOrCtrl+Alt+G";
 
 /// Lấy map (action → combo) từ settings.
 /// Trả về empty string nếu user đã xóa phím tắt (không fall back về default).
@@ -46,6 +49,7 @@ pub fn shortcuts_from_settings(app: &AppHandle) -> Vec<(String, String)> {
         ("textGrabRedo".into(), get("textGrabRedo", DEFAULT_TEXT_GRAB_REDO)),
         ("textGrabJa".into(),  get("textGrabJa",   "")),
         ("textGrabVi".into(),  get("textGrabVi",   "")),
+        ("collectorToggle".into(), get("collectorToggle", DEFAULT_COLLECTOR_TOGGLE)),
     ]
 }
 
@@ -112,6 +116,7 @@ fn run_action(app: &AppHandle, action: &str) {
             let app = app.clone();
             std::thread::spawn(move || flow::start_text_grab(&app));
         }
+        "collectorToggle" => crate::collector::toggle(app),
         "textGrabRedo" => {
             use tauri::Emitter;
             let _ = app.emit("snapdoc-redo-text-grab", ());

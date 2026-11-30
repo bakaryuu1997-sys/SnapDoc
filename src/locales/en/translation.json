@@ -171,7 +171,9 @@
     "textGrabJa": "Text Grab (Japanese)",
     "textGrabJaHint": "Text Grab with language fixed to Japanese",
     "textGrabVi": "Text Grab (Vietnamese)",
-    "textGrabViHint": "Text Grab with language fixed to Vietnamese"
+    "textGrabViHint": "Text Grab with language fixed to Vietnamese",
+    "collectorToggle": "Toggle Image Collector",
+    "collectorToggleHint": "While on, every \"Copy image\" anywhere is added to the tray in order"
   },
   "tools": {
     "select": "Select / edit",
@@ -256,7 +258,17 @@
     "recordWindow": "Record Window",
     "recordRegion": "Record Region",
     "guide": "User guide",
-    "guideTooltip": "Open the full user guide (you can edit, add or delete content)"
+    "guideTooltip": "Open the full user guide (you can edit, add or delete content)",
+    "collectorSection": "COLLECT IMAGES",
+    "collectorOn": "Collecting images",
+    "collectorOff": "Start collecting",
+    "collectorHint": "Right-click an image › Copy image",
+    "collectorCopyAll": "Copy all ({{count}})",
+    "collectorSaveAll": "Save all",
+    "collectorRemoveLast": "Undo last",
+    "collectorRemoveLastHint": "Remove the most recently collected image",
+    "collectorClear": "Clear tray",
+    "collectorEmpty": "Tray is empty"
   },
   "ocr": {
     "langAuto": "Auto",

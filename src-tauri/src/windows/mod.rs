@@ -819,13 +819,19 @@ pub fn record_popover_closed() {
     LAST_POPOVER_CLOSE_MS.store(now_millis(), Ordering::Relaxed);
 }
 
+/// Chiều cao (logical px) cửa sổ menu Capture Bar. Nội dung xếp từ DƯỚI lên;
+/// 600px cũ không còn đủ sau khi thêm mục "Ngôn ngữ OCR" + "Gom ảnh" (đo được
+/// ~785–840px) → phần "Chụp ảnh" trên cùng bị cắt. Trên Windows còn được giới
+/// hạn theo khoảng trống phía trên thanh Capture Bar (menu tự cuộn nếu thiếu).
+const POPOVER_H: f64 = 860.0;
+
 pub fn prewarm_capture_bar_popover(app: &AppHandle) -> Result<(), String> {
     if app.get_webview_window("capture-bar-popover").is_some() {
         return Ok(());
     }
     let _win = WebviewWindowBuilder::new(app, "capture-bar-popover", url("capture-bar-popover"))
         .title("SnapDoc Options")
-        .inner_size(220.0, 600.0)
+        .inner_size(220.0, POPOVER_H)
         .resizable(false)
         .decorations(false)
         .transparent(true)
@@ -892,7 +898,7 @@ pub fn open_capture_bar_popover(
         .ok_or("capture-bar không tồn tại")?;
 
     let popover_w = 220.0;
-    let popover_h = 600.0;
+    let popover_h = POPOVER_H;
 
     #[cfg(target_os = "macos")]
     {
@@ -931,15 +937,26 @@ pub fn open_capture_bar_popover(
         let bar_pos = bar_win.outer_position().map_err(|e| e.to_string())?;
 
         let popover_w_px = (popover_w * scale).round() as i32;
-        let popover_h_px = (popover_h * scale).round() as i32;
         let anchor_x_px = (anchor_x * scale).round() as i32;
         let anchor_w_px = (anchor_w * scale).round() as i32;
         let margin_6_px = (6.0 * scale).round() as i32;
+        // Không cho menu tràn khỏi mép trên màn hình: lấy tối đa khoảng trống
+        // phía trên thanh Capture Bar (nội dung menu tự cuộn nếu thiếu chỗ).
+        let mon_top = bar_win
+            .current_monitor()
+            .ok()
+            .flatten()
+            .map(|m| m.position().y)
+            .unwrap_or(i32::MIN / 2);
+        let avail_h_px = bar_pos.y - margin_6_px - mon_top;
+        let min_h_px = (240.0 * scale).round() as i32;
+        let popover_h_px = ((popover_h * scale).round() as i32).min(avail_h_px).max(min_h_px);
 
         let pop_x = (bar_pos.x + anchor_x_px + anchor_w_px - popover_w_px).max(bar_pos.x);
         let pop_y = bar_pos.y - popover_h_px - margin_6_px;
 
         if let Some(w) = app.get_webview_window("capture-bar-popover") {
+            let _ = w.set_size(tauri::PhysicalSize::new(popover_w_px.max(1) as u32, popover_h_px.max(1) as u32));
             let _ = w.set_position(tauri::PhysicalPosition::new(pop_x, pop_y));
             let _ = w.show();
             let _ = w.set_focus();
@@ -959,6 +976,7 @@ pub fn open_capture_bar_popover(
             #[cfg(target_os = "windows")]
             disable_overlay_transitions(&win);
 
+            let _ = win.set_size(tauri::PhysicalSize::new(popover_w_px.max(1) as u32, popover_h_px.max(1) as u32));
             let _ = win.set_position(tauri::PhysicalPosition::new(pop_x, pop_y));
             let _ = win.show();
             let _ = win.set_focus();

@@ -2,6 +2,7 @@ mod capture;
 mod captions;
 mod guide;
 mod clipboard;
+mod collector;
 mod commands;
 mod drive;
 mod flow;
@@ -207,6 +208,12 @@ pub fn run() {
             commands::show_toast,
             commands::start_recompress_library,
             commands::cancel_recompress_library,
+            collector::collector_state,
+            collector::collector_set_enabled,
+            collector::collector_copy_all,
+            collector::collector_save_all,
+            collector::collector_clear,
+            collector::collector_remove_last,
             commands::get_pinned_image,
             commands::close_self,
             commands::set_always_on_top,
@@ -310,6 +317,9 @@ pub fn run() {
             // Mọi `emit("snapdoc-error", ...)` (Rust lẫn webview) → hộp thoại
             // native. Trước đây CaptureBar `alert()` — không hiện gì trên macOS.
             notify::install_error_bridge(&handle);
+
+            // "Gom ảnh": luồng nền theo dõi clipboard (chỉ gom khi người dùng bật).
+            collector::start_watcher(handle.clone());
 
             // Windows: phát hiện khởi chạy qua "Open with" (argv[1] là ảnh/video).
             // macOS dùng RunEvent::Opened trên instance đang chạy → không qua đây.

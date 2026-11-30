@@ -171,7 +171,9 @@
     "textGrabJa": "Trích xuất chữ (Tiếng Nhật)",
     "textGrabJaHint": "Text Grab với ngôn ngữ cố định là Tiếng Nhật",
     "textGrabVi": "Trích xuất chữ (Tiếng Việt)",
-    "textGrabViHint": "Text Grab với ngôn ngữ cố định là Tiếng Việt"
+    "textGrabViHint": "Text Grab với ngôn ngữ cố định là Tiếng Việt",
+    "collectorToggle": "Bật/tắt Gom ảnh",
+    "collectorToggleHint": "Khi bật, mỗi lần \"Sao chép hình ảnh\" ở bất kỳ đâu, ảnh được xếp vào khay theo thứ tự"
   },
   "tools": {
     "select": "Chọn / sửa",
@@ -256,7 +258,17 @@
     "recordWindow": "Quay cửa sổ",
     "recordRegion": "Quay vùng",
     "guide": "Hướng dẫn sử dụng",
-    "guideTooltip": "Mở hướng dẫn sử dụng đầy đủ (có thể tự sửa/thêm/xoá nội dung)"
+    "guideTooltip": "Mở hướng dẫn sử dụng đầy đủ (có thể tự sửa/thêm/xoá nội dung)",
+    "collectorSection": "GOM ẢNH",
+    "collectorOn": "Đang gom ảnh",
+    "collectorOff": "Bật gom ảnh",
+    "collectorHint": "Chuột phải ảnh › Sao chép hình ảnh",
+    "collectorCopyAll": "Copy tất cả ({{count}})",
+    "collectorSaveAll": "Lưu tất cả",
+    "collectorRemoveLast": "Bỏ cuối",
+    "collectorRemoveLastHint": "Bỏ ảnh vừa gom gần nhất khỏi khay",
+    "collectorClear": "Xoá khay",
+    "collectorEmpty": "Khay đang trống"
   },
   "ocr": {
     "langAuto": "Tự động",
