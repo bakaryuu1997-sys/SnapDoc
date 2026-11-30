@@ -173,12 +173,43 @@ pub fn percent_encode_file_path(path: &std::path::Path) -> String {
     }
 }
 
-/// Tạo chuỗi CF_HTML chuẩn Windows cho danh sách đường dẫn file ảnh
+/// MIME của file ảnh theo đuôi; `None` = không phải ảnh (vd video) → không đưa vào HTML.
+fn image_mime(path: &std::path::Path) -> Option<&'static str> {
+    let ext = path.extension()?.to_str()?.to_ascii_lowercase();
+    match ext.as_str() {
+        "png" => Some("image/png"),
+        "jpg" | "jpeg" => Some("image/jpeg"),
+        "webp" => Some("image/webp"),
+        "gif" => Some("image/gif"),
+        "bmp" => Some("image/bmp"),
+        _ => None,
+    }
+}
+
+/// Tổng dung lượng ảnh tối đa được nhúng thẳng vào HTML (trước base64). Quá mức
+/// này thì các ảnh còn lại dùng `file:///` (vẫn dán được khi đường dẫn không dấu).
+const CF_HTML_MAX_EMBED_BYTES: usize = 40 * 1024 * 1024;
+
+/// Tạo chuỗi CF_HTML chuẩn Windows cho danh sách đường dẫn file ảnh.
+/// - Ảnh được NHÚNG dạng `data:` URI: Word không nạp ảnh `file:///` khi đường
+///   dẫn có dấu (vd "dự án"), còn trình duyệt (Gmail, Outlook web) chặn `file:///`.
+/// - File không phải ảnh (video) chỉ có trong CF_HDROP, không có trong HTML.
 pub fn build_cf_html_payload(paths: &[std::path::PathBuf]) -> String {
     let mut img_tags = String::new();
+    let mut embedded = 0usize;
     for path in paths {
-        let url = percent_encode_file_path(path);
-        img_tags.push_str(&format!(r#"<img src="{url}" /><br />"#));
+        let Some(mime) = image_mime(path) else { continue };
+        let data = std::fs::read(path)
+            .ok()
+            .filter(|b| embedded + b.len() <= CF_HTML_MAX_EMBED_BYTES);
+        let src = match data {
+            Some(bytes) => {
+                embedded += bytes.len();
+                format!("data:{mime};base64,{}", STANDARD.encode(&bytes))
+            }
+            None => percent_encode_file_path(path),
+        };
+        img_tags.push_str(&format!(r#"<img src="{src}"><br>"#));
     }
 
     let html_prefix = "<html><body><!--StartFragment-->";
@@ -440,6 +471,48 @@ mod tests {
         assert!(fragment.contains("%E1%BB%B1"), "Unicode path must be percent-encoded");
         assert!(fragment.contains("%20"), "Space must be percent-encoded");
         assert!(!fragment.contains("dự án"), "Raw unicode must not be in URL");
+    }
+
+    fn cf_fragment(html: &str) -> &str {
+        let num = |key: &str| -> usize {
+            let line = html.lines().find(|l| l.starts_with(key)).expect("header");
+            line[key.len()..].trim().parse().expect("số")
+        };
+        &html[num("StartFragment:")..num("EndFragment:")]
+    }
+
+    #[test]
+    fn test_cf_html_embeds_images_as_data_uri_in_order() {
+        // Word KHÔNG nạp ảnh `file:///` khi đường dẫn có dấu (vd "dự án") → phải nhúng dữ liệu ảnh.
+        let dir = std::env::temp_dir().join(format!("snapdoc_cfhtml_dự án_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let first = dir.join("b.png");
+        let second = dir.join("a.png");
+        image::RgbImage::from_pixel(4, 2, image::Rgb([0, 200, 0])).save(&first).unwrap();
+        image::RgbImage::from_pixel(2, 4, image::Rgb([200, 0, 0])).save(&second).unwrap();
+
+        let html = build_cf_html_payload(&[first.clone(), second.clone()]);
+        let frag = cf_fragment(&html);
+        let b64 = |p: &std::path::Path| STANDARD.encode(std::fs::read(p).unwrap());
+
+        assert_eq!(frag.matches("data:image/png;base64,").count(), 2, "{frag}");
+        assert!(!frag.contains("file:///"), "không còn dùng đường dẫn file: {frag}");
+        let i1 = frag.find(&b64(&first)).expect("ảnh 1 được nhúng");
+        let i2 = frag.find(&b64(&second)).expect("ảnh 2 được nhúng");
+        assert!(i1 < i2, "phải giữ đúng thứ tự đã chọn");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_cf_html_skips_non_image_files() {
+        let html = build_cf_html_payload(&[
+            std::path::PathBuf::from(r"C:\x\video.mp4"),
+            std::path::PathBuf::from(r"C:\x\anh.png"),
+        ]);
+        let frag = cf_fragment(&html);
+        assert_eq!(frag.matches("<img").count(), 1, "{frag}");
+        assert!(!frag.contains("video.mp4"), "{frag}");
     }
 
     #[test]
